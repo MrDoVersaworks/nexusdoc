@@ -36,6 +36,19 @@ async function main() {
     if (!migration.includes(required)) throw new Error(`Latest migration is missing required remediation marker: ${required}`);
   }
 
+  const migrationChunks = migration.split('--> statement-breakpoint');
+  const requiredIndexes = [
+    'storage_cleanup_tasks_created_idx',
+    'contact_messages_created_idx',
+    'platform_reviews_status_created_idx',
+  ];
+  for (const indexName of requiredIndexes) {
+    const containingChunks = migrationChunks.filter((chunk) => chunk.includes(indexName));
+    if (containingChunks.length !== 1) {
+      throw new Error(`Migration statement boundary missing or duplicated for index: ${indexName}. Each Neon HTTP migration statement must be separated by a statement-breakpoint.`);
+    }
+  }
+
   const schema = await readFile(join(process.cwd(), 'src/db/schema.ts'), 'utf8');
   for (const required of ['is_admin', 'storageCleanupTasks', 'platformReviews']) {
     if (!schema.includes(required)) throw new Error(`Schema is missing required contract: ${required}`);
