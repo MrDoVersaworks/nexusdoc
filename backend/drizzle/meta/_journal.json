@@ -15,6 +15,13 @@
       "when": 1785083200000,
       "tag": "0001_platform_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796323759430,
+      "tag": "0002_forensic_remediation",
+      "breakpoints": true
     }
   ]
 }
