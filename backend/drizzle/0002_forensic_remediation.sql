@@ -70,6 +70,7 @@ ALTER TABLE platform_reviews ADD COLUMN IF NOT EXISTS status varchar(20);
 UPDATE platform_reviews SET status = 'approved' WHERE status IS NULL OR status = '';
 --> statement-breakpoint
 ALTER TABLE platform_reviews ALTER COLUMN status SET DEFAULT 'pending';
+--> statement-breakpoint
 ALTER TABLE platform_reviews ALTER COLUMN status SET NOT NULL;
 --> statement-breakpoint
 
