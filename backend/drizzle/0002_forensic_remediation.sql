@@ -75,5 +75,7 @@ ALTER TABLE platform_reviews ALTER COLUMN status SET NOT NULL;
 --> statement-breakpoint
 
 CREATE INDEX IF NOT EXISTS storage_cleanup_tasks_created_idx ON storage_cleanup_tasks (created_at);
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS contact_messages_created_idx ON contact_messages (created_at);
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS platform_reviews_status_created_idx ON platform_reviews (status, created_at);
