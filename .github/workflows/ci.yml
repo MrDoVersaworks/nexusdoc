@@ -1,0 +1,27 @@
+name: NexusDoc CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Validate migration journal and schema contracts
+        run: npm run test:migrations
+      - name: Run backend tests
+        run: npm test
+      - name: Build backend
+        run: npm run build
