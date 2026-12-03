@@ -21,7 +21,7 @@ async function main() {
     throw new Error(`Drizzle journal mismatch: found ${entries.length} journal entries for ${files.length} SQL migrations.`);
   }
   files.forEach((file, index) => {
-    const expectedTag = file.replace(/\\.sql$/, '');
+    const expectedTag = file.slice(0, -4);
     const entry = entries[index];
     if (!entry || entry.idx !== index || entry.tag !== expectedTag) {
       throw new Error(`Drizzle journal mismatch at ${file}: expected idx ${index} and tag ${expectedTag}.`);
