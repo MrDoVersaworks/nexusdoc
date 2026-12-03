@@ -3,10 +3,38 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import styles from '../auth.module.css';
+
+function PasswordVisibilityIcon({ visible }: { visible: boolean }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.25 12c1.65-3.45 5.35-6.35 9.75-6.35s8.1 2.9 9.75 6.35c-1.65 3.45-5.35 6.35-9.75 6.35S3.9 15.45 2.25 12Z" />
+      {visible ? (
+        <>
+          <circle cx="12" cy="12" r="3.05" />
+          <path d="m4 4 16 16" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="12" r="3.05" />
+          <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -84,7 +112,7 @@ export default function LoginPage() {
                 disabled={!hydrated}
                 title={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                <PasswordVisibilityIcon visible={showPassword} />
               </button>
             </div>
           </div>
