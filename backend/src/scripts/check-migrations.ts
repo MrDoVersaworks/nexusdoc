@@ -13,6 +13,24 @@ async function main() {
     }
   });
 
+  const journal = JSON.parse(await readFile(join(root, 'meta/_journal.json'), 'utf8')) as {
+    entries?: Array<{ idx: number; tag: string; when: number }>;
+  };
+  const entries = journal.entries ?? [];
+  if (entries.length !== files.length) {
+    throw new Error(`Drizzle journal mismatch: found ${entries.length} journal entries for ${files.length} SQL migrations.`);
+  }
+  files.forEach((file, index) => {
+    const expectedTag = file.replace(/\\.sql$/, '');
+    const entry = entries[index];
+    if (!entry || entry.idx !== index || entry.tag !== expectedTag) {
+      throw new Error(`Drizzle journal mismatch at ${file}: expected idx ${index} and tag ${expectedTag}.`);
+    }
+    if (index > 0 && entry.when <= entries[index - 1].when) {
+      throw new Error(`Drizzle journal timestamps are not strictly increasing at ${file}.`);
+    }
+  });
+
   const migration = await readFile(join(root, files[files.length - 1]), 'utf8');
   for (const required of ['is_admin', 'users_email_lower_unique', 'storage_cleanup_tasks', 'platform_reviews', 'status']) {
     if (!migration.includes(required)) throw new Error(`Latest migration is missing required remediation marker: ${required}`);
