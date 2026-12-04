@@ -26,13 +26,40 @@ interface RequestOptions {
   requiresAuth?: boolean;
 }
 
-async function refreshToken(): Promise<string> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-  if (!response.ok) { clearAccessToken(); throw new Error('Session expired. Please log in again.'); }
-  const data = await response.json() as ApiResponse<{ accessToken: string; user: { id: string; email: string; name: string; isAdmin: boolean } }>;
-  if (!data.success) { clearAccessToken(); throw new Error('Session expired. Please log in again.'); }
-  setAccessToken(data.data.accessToken);
-  return data.data.accessToken;
+type RefreshPayload = {
+  accessToken: string;
+  user: { id: string; email: string; name: string; isAdmin: boolean };
+};
+
+let refreshPromise: Promise<RefreshPayload> | null = null;
+
+export function refreshSession(): Promise<RefreshPayload> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const data = await response.json().catch(() => null) as ApiResponse<RefreshPayload> | null;
+
+      if (!response.ok || !data || !data.success) {
+        const code = data && !data.success ? data.error.code : 'ERR_HTTP_REQUEST_FAILED';
+        const message = data && !data.success
+          ? data.error.message
+          : 'The server could not restore your session. Please try again.';
+        if (response.status === 401 || code === 'ERR_AUTH_REFRESH_FAILED') {
+          clearAccessToken();
+        }
+        throw new ApiRequestError(message, code, response.status);
+      }
+
+      setAccessToken(data.data.accessToken);
+      return data.data;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
 }
 
 async function authorizedFetch(path: string, init: RequestInit, requiresAuth: boolean): Promise<Response> {
@@ -41,8 +68,8 @@ async function authorizedFetch(path: string, init: RequestInit, requiresAuth: bo
   let response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: 'include' });
 
   if (response.status === 401 && requiresAuth && accessToken) {
-    const newToken = await refreshToken();
-    headers.set('Authorization', `Bearer ${newToken}`);
+    const session = await refreshSession();
+    headers.set('Authorization', `Bearer ${session.accessToken}`);
     response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: 'include' });
   }
   return response;
