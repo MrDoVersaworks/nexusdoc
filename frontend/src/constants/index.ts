@@ -1,6 +1,9 @@
-// Browser requests are routed through the Next.js /api rewrite. Keeping this
-// prefix empty ensures callers using /api/... stay on the frontend origin.
-export const API_BASE_URL = '';
+// Browser requests use the same-origin Next.js /api rewrite. Server-rendered
+// pages still need the backend origin for build-time and server-side data fetches.
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
+export const API_BASE_URL = typeof window !== 'undefined'
+  ? ''
+  : configuredApiUrl || 'http://localhost:4000';
 
 export const ACCESS_TOKEN_KEY = 'nexusdoc_access_token';
 export const MAX_FILE_SIZE_MB = 10;
