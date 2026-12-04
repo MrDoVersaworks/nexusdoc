@@ -5,12 +5,35 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 jobs:
-  validate:
+  backend:
+    name: Backend — Drizzle migrations, tests, and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: nexusdoc_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d nexusdoc_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/nexusdoc_ci
+      NODE_ENV: test
+      JWT_ACCESS_SECRET: nexusdoc-ci-access-secret-not-production
+      JWT_REFRESH_SECRET: nexusdoc-ci-refresh-secret-not-production
+      AES_ENCRYPTION_KEY: nexusdoc-ci-aes-key-not-production
+      CORS_ORIGIN: http://localhost:3001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,8 +42,12 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - name: Validate migration journal and schema contracts
+      - name: Validate Drizzle migration journal and schema contracts
         run: npm run test:migrations
+      - name: Apply committed Drizzle migrations to isolated PostgreSQL
+        run: npx drizzle-kit migrate
+      - name: Verify migration rerun is idempotent
+        run: npx drizzle-kit migrate
       - name: Run backend tests
         run: npm test
       - name: Build backend
