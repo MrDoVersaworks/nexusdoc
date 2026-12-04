@@ -1,13 +1,6 @@
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
-if (process.env.NODE_ENV === 'production' && !configuredApiUrl) {
-  throw new Error('NEXT_PUBLIC_API_URL must be configured for production builds.');
-}
-
-export const API_BASE_URL = configuredApiUrl
-  ? (typeof window !== 'undefined' && configuredApiUrl.includes('localhost')
-      ? configuredApiUrl.replace('localhost', window.location.hostname)
-      : configuredApiUrl)
-  : (typeof window !== 'undefined' ? `http://${window.location.hostname}:4000` : 'http://localhost:4000');
+// Browser requests are routed through the Next.js /api rewrite. Keeping this
+// prefix empty ensures callers using /api/... stay on the frontend origin.
+export const API_BASE_URL = '';
 
 export const ACCESS_TOKEN_KEY = 'nexusdoc_access_token';
 export const MAX_FILE_SIZE_MB = 10;
