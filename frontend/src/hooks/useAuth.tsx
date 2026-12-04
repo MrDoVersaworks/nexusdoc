@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { apiRequest, setAccessToken, clearAccessToken } from '@/lib/api';
+import { apiRequest, setAccessToken, clearAccessToken, refreshSession, ApiRequestError } from '@/lib/api';
 import type { AuthUser, ApiResponse, LoginResponse, RegisterResponse } from '@/types';
 
 interface AuthContextValue {
@@ -19,29 +19,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Attempt to restore session via refresh token on mount
+  // Bootstrap and 401 recovery share one in-flight refresh request.
   useEffect(() => {
-    async function restoreSession() {
-      try {
-        const data = await apiRequest<ApiResponse<LoginResponse>>({
-          method: 'POST',
-          path: '/api/auth/refresh',
-          requiresAuth: false,
-        });
-
-        if (data.success) {
-          setAccessToken(data.data.accessToken);
-
-          setUser(data.data.user);
+    let active = true;
+    refreshSession()
+      .then((session) => {
+        if (active) setUser(session.user);
+      })
+      .catch((error: unknown) => {
+        // A rejected refresh token means the session is over. Network and 5xx
+        // failures are transient; leave the browser refresh cookie untouched.
+        if (error instanceof ApiRequestError && error.status === 401) {
+          clearAccessToken();
+          if (active) setUser(null);
         }
-      } catch {
-        // No valid session — user stays unauthenticated
-      } finally {
-        setIsLoading(false);
-      }
-    }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
-    restoreSession();
+    return () => { active = false; };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -72,7 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(data.error.message);
     }
 
-    // Auto-login after registration
     await login(email, password);
   }, [login]);
 
