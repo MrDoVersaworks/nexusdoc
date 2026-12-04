@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -44,6 +44,8 @@ jobs:
       - run: npm ci
       - name: Validate Drizzle migration journal and schema contracts
         run: npm run test:migrations
+      - name: Install PostgreSQL migration driver and compatible Drizzle Kit CLI
+        run: npm install --no-save --package-lock=false postgres@3.4.7 drizzle-kit@0.30.6
       - name: Apply committed Drizzle migrations to isolated PostgreSQL
         run: npx drizzle-kit migrate
       - name: Verify migration rerun is idempotent
